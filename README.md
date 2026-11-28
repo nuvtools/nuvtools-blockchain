@@ -3,7 +3,7 @@
 A suite of .NET libraries for abstracting tamper-evident, append-only blockchain ledger operations, with comprehensive support for Microsoft Azure Confidential Ledger.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![.NET](https://img.shields.io/badge/.NET-8%20%7C%209%20%7C%2010-512BD4)](https://dotnet.microsoft.com/)
+[![.NET](https://img.shields.io/badge/.NET-8%20%7C%209%20%7C%2010%20%7C%2011-512BD4)](https://dotnet.microsoft.com/)
 
 ## Table of Contents
 
@@ -54,7 +54,7 @@ Azure Confidential Ledger implementation:
 ✅ **Eventual-Consistency Retry** - Configurable retry while the ledger commits the entry
 ✅ **Automatic Serialization** - Records are serialized to JSON transparently
 ✅ **Comprehensive Documentation** - Full XML documentation for IntelliSense
-✅ **Multi-Targeting** - Supports .NET 8, 9, and 10
+✅ **Multi-Targeting** - Supports .NET 8, 9, 10, and 11
 
 ## Installation
 
@@ -213,8 +213,11 @@ Ensure the identity running the application has the appropriate role on the ledg
 - .NET 8.0
 - .NET 9.0
 - .NET 10.0
+- .NET 11.0
 
 All libraries enable nullable reference types and implicit usings.
+
+`Microsoft.Extensions.*` dependencies follow the 11.0 line on `net11.0`. Below `net11.0`, `NuvTools.Blockchain.Azure` keeps them on the 10.0 line (which still ships `net8.0` and `net9.0` builds), because the Azure SDK requires Microsoft.Extensions 10.0.x on every framework.
 
 ## Building from Source
 
@@ -222,7 +225,7 @@ This solution uses the modern `.slnx` (XML-based) solution format.
 
 ### Prerequisites
 
-- .NET 10 SDK or later
+- .NET 11 SDK (the packages can be consumed from .NET 8, 9, 10, or 11)
 - Visual Studio 2022 17.0+ or Visual Studio Code with C# extension
 
 ### Build Commands
