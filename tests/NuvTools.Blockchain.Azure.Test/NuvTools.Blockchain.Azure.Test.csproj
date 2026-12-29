@@ -18,6 +18,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<Using Include="NUnit.Framework" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<ProjectReference Include="..\..\src\NuvTools.Blockchain.Azure\NuvTools.Blockchain.Azure.csproj" />
 	</ItemGroup>
 
