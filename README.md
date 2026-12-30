@@ -28,9 +28,11 @@ NuvTools.Blockchain provides a clean, intuitive abstraction layer for writing an
 
 The core library defines the foundational abstractions:
 
-- **`ILedgerService`** - Interface for writing entries to and reading entries from a ledger
+- **`ILedgerService`** - Interface for writing and reading entries, checking a transaction's state and getting its verified receipt
 - **`LedgerEntry<T>`** - Typed entry returned from the ledger, including `TransactionId` and optional `CollectionId`
-- **`LedgerEntryBase<T>`** - Base wrapper carrying the original `Content` and `CommitTimeUtc`
+- **`LedgerEntryBase<T>`** - Base wrapper carrying the original `Content` and `CommitTimeUtc` (set by the writer, just before sending)
+- **`LedgerTransactionState`** - `Committed`, `Pending` or `NotFound`
+- **`LedgerReceipt`** - The proof that a transaction is in the ledger: sequence number, transaction hash, Merkle root, signing node and the `LedgerReceiptVerification` outcome
 
 #### NuvTools.Blockchain.Azure
 
@@ -39,6 +41,7 @@ Azure Confidential Ledger implementation:
 - **`AzureConfidentialLedgerService`** - Full `ILedgerService` implementation backed by `Azure.Security.ConfidentialLedger`
 - **`BlockchainSection`** - Strongly-typed configuration POCO bound to the `NuvTools.Blockchain` configuration section
 - **`BlockchainExtensions.AddBlockchain()`** - Dependency injection registration extension
+- **`ConfidentialLedgerReceiptVerifier`** - Verifies a write receipt (leaf, Merkle proof, node signature, node endorsement by the service identity); usable on its own, offline
 - Authentication via `DefaultAzureCredential` (managed identity, environment, Visual Studio, Azure CLI, etc.)
 - Built-in retry with linear backoff while entries are in the `Loading` state (eventual consistency)
 - Automatic JSON serialization of payloads
@@ -171,6 +174,39 @@ var entry = await ledgerService.ReadAsync<AuditRecord>(
 ```
 
 If the ledger does not finish loading within the retry budget, a `TimeoutException` is thrown.
+
+### Checking a Transaction and Verifying Its Receipt
+
+`GetTransactionStateAsync` tells whether the ledger committed the transaction. `GetReceiptAsync` then gets the receipt and
+verifies it: the leaf is computed from the receipt's components, the Merkle proof is walked up to the root, the root's
+signature is checked against the signing node's key, and the node's certificate must be endorsed by the ledger service
+identity (fetched from the public Azure identity service, directly or through the receipt's service endorsements).
+
+```csharp
+var state = await ledgerService.GetTransactionStateAsync(transactionId, ct);
+
+if (state == LedgerTransactionState.Committed)
+{
+    var receipt = await ledgerService.GetReceiptAsync(transactionId, cancellationToken: ct);
+
+    if (receipt is { IsVerified: true })
+    {
+        Console.WriteLine($"Sequence number:  {receipt.SequenceNumber}");
+        Console.WriteLine($"Transaction hash: {receipt.TransactionHash}");
+        Console.WriteLine($"Signed by node:   {receipt.NodeId}");
+    }
+    else
+    {
+        Console.WriteLine($"Receipt not verified: {receipt?.Verification}");
+    }
+}
+```
+
+- `NotFound` covers a transaction the ledger never had, a malformed ID and a rolled-back transaction. Failures to reach the
+  ledger (authorization, network, server errors) are thrown, never reported as a state.
+- Receipts exist for committed transactions only; `GetReceiptAsync` returns null when the ledger has none.
+- A receipt keeps proving the transaction after the node certificate that signed it expires: only signatures are checked,
+  not validity dates.
 
 ### Custom Configuration Section
 
